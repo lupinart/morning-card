@@ -51,7 +51,7 @@
       <h2>文字</h2>
       <div class="row">
         <label>標題<input type="text" id="title" maxlength="12"></label>
-        <label>屆數標籤（標題右上角）<input type="text" id="edition" maxlength="6"></label>
+        <label>屆數標籤（標題左上角）<input type="text" id="edition" maxlength="6"></label>
       </div>
       <div class="row">
         <label>日期<input type="text" id="date" maxlength="6"></label>
@@ -270,12 +270,12 @@ function draw(){
   ctx.font = font(88, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(40,40,50,.75)'; ctx.fillText(S.title, W/2 + 5, 132);
   ctx.fillStyle = '#fff'; ctx.fillText(S.title, W/2, 127);
-  // 屆數：標題右上角
+  // 屆數：標題左上角
   if (S.edition){
-    const tEnd = W/2 + ctx.measureText(S.title).width / 2;
+    const tStart = W/2 - ctx.measureText(S.title).width / 2;
     ctx.font = font(38, 900);
     const tw = ctx.measureText(S.edition).width, tagW = tw + 36, tagH = 60;
-    const tx = Math.min(tEnd + 10, W - 18 - tagW), ty = 30;
+    const tx = Math.max(18, tStart - tagW - 10), ty = 30;
     ctx.fillStyle = T.tab; ctx.fillRect(tx, ty, tagW, tagH);
     ctx.lineWidth = 5; ctx.strokeStyle = '#111'; ctx.strokeRect(tx, ty, tagW, tagH);
     ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
