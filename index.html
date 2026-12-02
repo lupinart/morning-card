@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>早安圖產生器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --font: 'Noto Sans TC', 'PingFang TC', sans-serif;
+    --fs-s: 13px; --fs-m: 15px; --fs-l: 18px;
+    --ink: #1d1d24; --muted: #6b6b78; --line: #e2e2e8; --bg: #f5f5f7; --accent: #1a1060;
+    --r: 10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--font);font-size:var(--fs-m);color:var(--ink);background:var(--bg)}
+  .wrap{display:grid;grid-template-columns:minmax(280px,440px) 1fr;gap:28px;max-width:1080px;margin:0 auto;padding:24px}
+  .preview{position:sticky;top:24px;align-self:start}
+  canvas{width:100%;height:auto;display:block;border-radius:var(--r);box-shadow:0 6px 24px rgba(0,0,0,.12)}
+  .panel{display:flex;flex-direction:column;gap:18px}
+  h1{font-size:var(--fs-l);margin:0}
+  .group{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px}
+  .group h2{font-size:var(--fs-m);margin:0}
+  label{font-size:var(--fs-s);color:var(--muted);display:flex;flex-direction:column;gap:6px}
+  input[type=text],input[type=number],textarea{font:inherit;font-size:var(--fs-m);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+  textarea{resize:vertical;min-height:72px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .count{font-size:var(--fs-s);color:var(--muted);align-self:flex-end}
+  .count.over{color:#c62828;font-weight:700}
+  input[type=range]{width:100%}
+  #hue{appearance:none;height:14px;border-radius:7px;background:linear-gradient(90deg,hsl(0,70%,65%),hsl(60,70%,65%),hsl(120,70%,65%),hsl(180,70%,65%),hsl(240,70%,65%),hsl(300,70%,65%),hsl(360,70%,65%))}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font:inherit;font-size:var(--fs-s);border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn{font:inherit;font-size:var(--fs-m);font-weight:700;border:none;border-radius:var(--r);padding:12px;cursor:pointer;background:var(--accent);color:#fff}
+  .btn.sub{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:400;font-size:var(--fs-s);padding:8px 12px}
+  .upload{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .styles{display:flex;gap:8px;align-items:center;font-size:var(--fs-s);color:var(--muted)}
+  @media (max-width:760px){.wrap{grid-template-columns:1fr}.preview{position:static}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="preview"><canvas id="cv" width="1080" height="1920"></canvas></div>
+  <div class="panel">
+    <h1>早安圖產生器</h1>
+
+    <div class="group">
+      <h2>文字</h2>
+      <div class="row">
+        <label>標題<input type="text" id="title" maxlength="12"></label>
+        <label>屆數（標題右上角）<input type="text" id="edition" maxlength="6"></label>
+      </div>
+      <div class="row">
+        <label>日期<input type="text" id="date" maxlength="6"></label>
+        <label>數字<input type="number" id="num" min="0" max="999"></label>
+      </div>
+      <div class="row">
+        <label>數字上方的字<input type="text" id="label" maxlength="3"></label>
+        <label>數字後面的字<input type="text" id="unit" maxlength="1"></label>
+      </div>
+      <label>方格紙裡的金句<textarea id="quote"></textarea><span class="count" id="quoteCount"></span></label>
+      <div class="styles" data-for="quote">金句字型：</div>
+      <label>下方打氣內文<textarea id="body" rows="5"></textarea><span class="count" id="bodyCount"></span></label>
+      <div class="styles" data-for="body">內文字型：</div>
+      <label>今日打氣來自（名字）<input type="text" id="name" maxlength="8"></label>
+    </div>
+
+    <div class="group">
+      <h2>背景</h2>
+      <label>顏色<input type="range" id="hue" min="0" max="360"></label>
+      <label>深淺<input type="range" id="light" min="35" max="85"></label>
+      <div class="chips" id="patterns"></div>
+      <div class="upload">
+        <button class="btn sub" id="bgBtn">上傳背景圖</button>
+        <button class="btn sub" id="bgClear" hidden>移除背景圖</button>
+        <input type="file" id="bgFile" accept="image/*" hidden>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>右下角圖示</h2>
+      <div class="upload">
+        <button class="btn sub" id="logoBtn">上傳圖示</button>
+        <button class="btn sub" id="logoClear" hidden>移除圖示</button>
+        <input type="file" id="logoFile" accept="image/*" hidden>
+      </div>
+    </div>
+
+    <button class="btn" id="dl">下載圖片（1080×1920）</button>
+  </div>
+</div>
+
+<script>
+const W = 1080, H = 1920;
+const FONT = "'Noto Sans TC', 'PingFang TC', sans-serif";
+const NAVY = '#1a1060';
+const LIMIT = { quote: { lines: 3, pitch: 53, size: 50, width: 860 },
+                body:  { lines: 7, pitch: 62, size: 34, width: 940 } };
+const PATTERNS = [['wave','波浪線'],['star','星星'],['grain','顆粒'],['none','無']];
+
+const DEFAULTS = {
+  title: 'Notion 訓練營', edition: '第11屆', date: '12.03', num: 1, label: '第', unit: '天',
+  quote: '結營不等於結束，而是另一趟旅程的開始！一日島民，終身島民。',
+  body: '在這裡輸入今天的打氣內文，最多七行。',
+  name: 'ＯＯ',
+  hue: 220, light: 70, pattern: 'wave',
+  quoteBold: true, quoteItalic: false, bodyBold: false, bodyItalic: false,
+};
+let S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('gm_state') || '{}'));
+let bgImg = null, logoImg = null;
+
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+
+// ---------- 小工具 ----------
+function rng(seed){ return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+function theme(){
+  const h = S.hue, l = +S.light;
+  return {
+    g1: `hsl(${h},65%,${Math.min(l+10,92)}%)`,
+    g2: `hsl(${(h+35)%360},70%,${l-8}%)`,
+    tab: `hsl(${h},45%,85%)`,
+    shadow: `hsl(${h},35%,72%)`,
+    text: l >= 70 ? '#1d1d24' : '#ffffff',
+  };
+}
+function font(size, weight, italic){ return `${weight} ${size}px ${FONT}`; }
+
+// 逐字排版（中文逐字換行，英數單字不拆）
+function layout(text, size, pitchExtra, width, weight){
+  ctx.font = font(size, weight);
+  const lines = []; let cur = [], w = 0;
+  const tokens = [];
+  for (const para of text.split('\n')){
+    para.replace(/[A-Za-z0-9.,'’\-]+|\s|./gu, m => { tokens.push(m); return m; });
+    tokens.push('\n');
+  }
+  tokens.pop();
+  for (const t of tokens){
+    if (t === '\n'){ lines.push(cur); cur = []; w = 0; continue; }
+    const tw = ctx.measureText(t).width + pitchExtra * t.length;
+    if (w + tw > width && cur.length){ lines.push(cur); cur = []; w = 0; if (t === ' ') continue; }
+    cur.push(t); w += tw;
+  }
+  lines.push(cur);
+  return lines;
+}
+function drawLines(lines, x, y, lh, size, pitchExtra, weight, italic, color, maxLines){
+  ctx.font = font(size, weight); ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  lines.slice(0, maxLines).forEach((ln, i) => {
+    let cx = x; const cy = y + i * lh;
+    for (const t of ln){
+      for (const ch of t){
+        ctx.save();
+        if (italic){ ctx.translate(cx, cy); ctx.transform(1, 0, -0.2, 1, 0, 0); ctx.fillText(ch, 0, 0); }
+        else ctx.fillText(ch, cx, cy);
+        ctx.restore();
+        cx += ctx.measureText(ch).width + pitchExtra;
+      }
+    }
+  });
+}
+
+// ---------- 背景圖樣 ----------
+function drawPattern(){
+  const p = S.pattern;
+  if (p === 'wave'){
+    ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
+    for (let k = 0; k < 14; k++){
+      ctx.beginPath();
+      const baseY = 1300 + k * 34;
+      for (let x = 0; x <= W; x += 12){
+        const y = baseY + Math.sin(x / 140 + k * 0.45) * 26 + Math.sin(x / 60 + k) * 6;
+        x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (p === 'star'){
+    const stars = [[410,38,30,'#f4c04a'],[22,70,24,'#fff'],[1035,190,26,'#fff'],[880,1305,40,'rgba(255,255,255,.55)'],[60,1250,22,'rgba(255,255,255,.6)'],[1030,1560,26,'rgba(255,255,255,.6)']];
+    for (const [x,y,r,c] of stars){
+      ctx.save(); ctx.fillStyle = c; ctx.beginPath();
+      for (let i = 0; i < 8; i++){
+        const a = i * Math.PI / 4, rr = i % 2 ? r * 0.22 : r;
+        ctx.lineTo(x + Math.cos(a - Math.PI/2) * rr, y + Math.sin(a - Math.PI/2) * rr);
+      }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+  } else if (p === 'grain'){
+    const r = rng(7);
+    ctx.save();
+    for (let i = 0; i < 26000; i++){
+      ctx.fillStyle = r() > .5 ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.10)';
+      ctx.fillRect(r() * W, r() * H, 2, 2);
+    }
+    ctx.restore();
+  }
+}
+
+// ---------- 主畫面 ----------
+function draw(){
+  const T = theme();
+  // 背景
+  if (bgImg){
+    const s = Math.max(W / bgImg.width, H / bgImg.height);
+    const iw = bgImg.width * s, ih = bgImg.height * s;
+    ctx.drawImage(bgImg, (W - iw) / 2, (H - ih) / 2, iw, ih);
+  } else {
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, T.g1); g.addColorStop(1, T.g2);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  drawPattern();
+
+  // 標題
+  ctx.font = font(88, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(40,40,50,.75)'; ctx.fillText(S.title, W/2 + 5, 132);
+  ctx.fillStyle = '#fff'; ctx.fillText(S.title, W/2, 127);
+  // 屆數：標題右上角
+  if (S.edition){
+    const tEnd = W/2 + ctx.measureText(S.title).width / 2;
+    ctx.font = font(40, 900); ctx.textAlign = 'left';
+    const ex = Math.min(tEnd + 14, W - 24 - ctx.measureText(S.edition).width);
+    ctx.fillStyle = 'rgba(40,40,50,.75)'; ctx.fillText(S.edition, ex + 3, 76);
+    ctx.fillStyle = '#fff'; ctx.fillText(S.edition, ex, 73);
+  }
+  ctx.textAlign = 'left';
+
+  // 方格紙卡片
+  const cx = 75, cy = 232, cw = 933, ch = 1040;
+  ctx.fillStyle = '#f7f5ec'; ctx.fillRect(cx, cy, cw, ch);
+  ctx.strokeStyle = '#d8dbd2'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = cx + 33; x < cx + cw; x += 33){ ctx.moveTo(x, cy); ctx.lineTo(x, cy + ch); }
+  for (let y = cy + 33; y < cy + ch; y += 33){ ctx.moveTo(cx, y); ctx.lineTo(cx + cw, y); }
+  ctx.stroke();
+  ctx.lineWidth = 11; ctx.strokeStyle = '#111'; ctx.strokeRect(cx, cy, cw, ch);
+
+  // 日期標籤
+  ctx.fillStyle = T.tab; ctx.fillRect(cx, cy, 293, 118);
+  ctx.lineWidth = 9; ctx.strokeRect(cx, cy, 293, 118);
+  ctx.fillStyle = '#111'; ctx.font = font(70, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(S.date, cx + 146, cy + 62);
+
+  // 數字上方的字、數字、天
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = NAVY; ctx.font = font(108, 900); ctx.fillText(S.label, 135, 515);
+  ctx.textAlign = 'center'; ctx.font = font(400, 900);
+  const n = String(S.num);
+  ctx.fillStyle = T.shadow; ctx.fillText(n, 548, 868);
+  ctx.fillStyle = NAVY; ctx.fillText(n, 528, 848);
+  ctx.textAlign = 'left'; ctx.font = font(108, 700); ctx.fillText(S.unit, 822, 948);
+
+  // 金句
+  const q = LIMIT.quote;
+  const qw = S.quoteBold ? 900 : 400;
+  const ql = layout(S.quote, q.size, q.pitch - q.size, q.width, qw);
+  drawLines(ql, 120, 1075, 72, q.size, q.pitch - q.size, qw, S.quoteItalic, '#111', q.lines);
+
+  // 下方打氣內文
+  const b = LIMIT.body;
+  const bw = S.bodyBold ? 700 : 400;
+  const bl = layout(S.body, b.size, b.pitch - b.size, b.width, bw);
+  drawLines(bl, 68, 1345, 72, b.size, b.pitch - b.size, bw, S.bodyItalic, T.text, b.lines);
+
+  // 署名列
+  const sig = `今日打氣來自 ${S.name} 同學`;
+  ctx.font = font(40, 900); ctx.fillStyle = T.text; ctx.textBaseline = 'middle';
+  const sigEnd = 68 + [...sig].reduce((w, c) => w + ctx.measureText(c).width + 4, 0);
+  drawLines([[sig]], 68, 1852, 0, 40, 4, 900, false, T.text, 1);
+  ctx.strokeStyle = T.text; ctx.lineWidth = 3; ctx.setLineDash([12, 8]);
+  ctx.beginPath(); ctx.moveTo(sigEnd + 16, 1838); ctx.lineTo(logoImg ? 870 : 1010, 1838); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 右下角圖示
+  if (logoImg){
+    const box = 130, s = Math.min(box / logoImg.width, box / logoImg.height);
+    const iw = logoImg.width * s, ih = logoImg.height * s;
+    ctx.drawImage(logoImg, 943 - iw/2, 1828 - ih/2, iw, ih);
+  }
+
+  // 字數提醒
+  setCount('quoteCount', ql.length, q.lines);
+  setCount('bodyCount', bl.length, b.lines);
+}
+function setCount(id, used, max){
+  const el = document.getElementById(id);
+  const over = used > max;
+  el.textContent = over ? `超過 ${used - max} 行，最多 ${max} 行，多的字不會出現在圖上` : `${used} / ${max} 行`;
+  el.classList.toggle('over', over);
+}
+
+// ---------- 介面綁定 ----------
+function save(){
+  localStorage.setItem('gm_state', JSON.stringify(S));
+  draw();
+}
+['title','edition','date','num','label','unit','quote','body','name','hue','light'].forEach(id => {
+  const el = document.getElementById(id);
+  el.value = S[id];
+  el.addEventListener('input', () => { S[id] = el.value; save(); });
+});
+
+const pat = document.getElementById('patterns');
+PATTERNS.forEach(([k, name]) => {
+  const b = document.createElement('button');
+  b.className = 'chip' + (S.pattern === k ? ' on' : ''); b.textContent = name;
+  b.onclick = () => { S.pattern = k; [...pat.children].forEach(c => c.classList.remove('on')); b.classList.add('on'); save(); };
+  pat.appendChild(b);
+});
+
+document.querySelectorAll('.styles').forEach(box => {
+  const key = box.dataset.for;
+  [['Bold','粗體'],['Italic','斜體']].forEach(([k, name]) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (S[key + k] ? ' on' : ''); b.textContent = name;
+    b.onclick = () => { S[key + k] = !S[key + k]; b.classList.toggle('on'); save(); };
+    box.appendChild(b);
+  });
+});
+
+function bindUpload(btn, file, clear, storeKey, setter){
+  const load = src => { const im = new Image(); im.onload = () => { setter(im); draw(); }; im.src = src; };
+  const saved = localStorage.getItem(storeKey);
+  if (saved){ load(saved); document.getElementById(clear).hidden = false; }
+  document.getElementById(btn).onclick = () => document.getElementById(file).click();
+  document.getElementById(file).onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      // 縮到 1080 寬再存，避免存不下
+      const im = new Image();
+      im.onload = () => {
+        const s = Math.min(1, 1600 / Math.max(im.width, im.height));
+        const c = document.createElement('canvas'); c.width = im.width * s; c.height = im.height * s;
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        const url = c.toDataURL('image/png');
+        try { localStorage.setItem(storeKey, url); } catch(_) {}
+        load(url); document.getElementById(clear).hidden = false;
+      };
+      im.src = r.result;
+    };
+    r.readAsDataURL(f); e.target.value = '';
+  };
+  document.getElementById(clear).onclick = () => {
+    localStorage.removeItem(storeKey); setter(null); document.getElementById(clear).hidden = true; draw();
+  };
+}
+bindUpload('bgBtn', 'bgFile', 'bgClear', 'gm_bg', im => bgImg = im);
+bindUpload('logoBtn', 'logoFile', 'logoClear', 'gm_logo', im => logoImg = im);
+
+document.getElementById('dl').onclick = () => {
+  cv.toBlob(b => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = `早安圖_${S.date.replace(/\W/g, '')}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }, 'image/png');
+};
+
+draw();
+// 中文字型分段下載，要用實際文字去載，載完再重畫
+function loadFonts(){
+  const txt = [S.title, S.edition, S.date, S.label, S.unit, S.quote, S.body, S.name, '今日打氣來自同學0123456789'].join('');
+  return Promise.all([400, 700, 900].map(w => document.fonts.load(`${w} 40px 'Noto Sans TC'`, txt))).then(draw);
+}
+document.fonts.addEventListener('loadingdone', draw);
+loadFonts();
+document.querySelectorAll('input[type=text],textarea').forEach(el => el.addEventListener('change', loadFonts));
+</script>
+</body>
+</html>
