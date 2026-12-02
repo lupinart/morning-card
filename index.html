@@ -51,7 +51,7 @@
       <h2>文字</h2>
       <div class="row">
         <label>標題<input type="text" id="title" maxlength="12"></label>
-        <label>屆數（標題右上角）<input type="text" id="edition" maxlength="6"></label>
+        <label>屆數標籤（標題右上角）<input type="text" id="edition" maxlength="6"></label>
       </div>
       <div class="row">
         <label>日期<input type="text" id="date" maxlength="6"></label>
@@ -65,7 +65,10 @@
       <div class="styles" data-for="quote">金句字型：</div>
       <label>下方打氣內文<textarea id="body" rows="5"></textarea><span class="count" id="bodyCount"></span></label>
       <div class="styles" data-for="body">內文字型：</div>
-      <label>今日打氣來自（名字）<input type="text" id="name" maxlength="8"></label>
+      <div class="row">
+        <label>今日打氣來自（名字）<input type="text" id="name" maxlength="8"></label>
+        <label>學號四碼<input type="text" id="sid" maxlength="4" inputmode="numeric"></label>
+      </div>
     </div>
 
     <div class="group">
@@ -99,13 +102,13 @@ const FONT = "'Noto Sans TC', 'PingFang TC', sans-serif";
 const NAVY = '#1a1060';
 const LIMIT = { quote: { lines: 3, pitch: 53, size: 50, width: 860 },
                 body:  { lines: 7, pitch: 62, size: 34, width: 940 } };
-const PATTERNS = [['wave','波浪線'],['star','星星'],['grain','顆粒'],['none','無']];
+const PATTERNS = [['wave','波浪線'],['star','星星'],['grain','顆粒'],['dot','圓點'],['stripe','斜條紋'],['confetti','紙花'],['bubble','泡泡'],['flower','小花'],['zigzag','山形線'],['none','無']];
 
 const DEFAULTS = {
   title: 'Notion 訓練營', edition: '第11屆', date: '12.03', num: 1, label: '第', unit: '天',
   quote: '結營不等於結束，而是另一趟旅程的開始！一日島民，終身島民。',
   body: '在這裡輸入今天的打氣內文，最多七行。',
-  name: 'ＯＯ',
+  name: 'ＯＯ', sid: '0000',
   hue: 220, light: 70, pattern: 'wave',
   quoteBold: true, quoteItalic: false, bodyBold: false, bodyItalic: false,
 };
@@ -196,6 +199,55 @@ function drawPattern(){
       ctx.fillRect(r() * W, r() * H, 2, 2);
     }
     ctx.restore();
+  } else if (p === 'dot'){
+    ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.32)';
+    for (let y = 0, row = 0; y < H + 60; y += 56, row++)
+      for (let x = (row % 2) * 28; x < W + 60; x += 56){ ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  } else if (p === 'stripe'){
+    ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 22;
+    for (let x = -H; x < W + H; x += 70){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + H, H); ctx.stroke(); }
+    ctx.restore();
+  } else if (p === 'confetti'){
+    const r = rng(11), cols = ['rgba(255,255,255,.75)','rgba(255,214,102,.8)','rgba(255,140,160,.7)','rgba(120,200,255,.7)'];
+    ctx.save();
+    for (let i = 0; i < 170; i++){
+      ctx.save(); ctx.translate(r() * W, r() * H); ctx.rotate(r() * Math.PI);
+      ctx.fillStyle = cols[i % cols.length];
+      if (i % 3) ctx.fillRect(-12, -5, 24, 10); else { ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+    ctx.restore();
+  } else if (p === 'bubble'){
+    const r = rng(23);
+    ctx.save(); ctx.lineWidth = 3;
+    for (let i = 0; i < 55; i++){
+      const x = r() * W, y = r() * H, rad = 14 + r() * 70;
+      ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.strokeStyle = 'rgba(255,255,255,.4)';
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(x - rad * .35, y - rad * .35, rad * .15, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  } else if (p === 'flower'){
+    const r = rng(5);
+    ctx.save();
+    for (let i = 0; i < 46; i++){
+      const x = r() * W, y = r() * H, s = 16 + r() * 22;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(r() * Math.PI);
+      ctx.fillStyle = 'rgba(255,255,255,.45)';
+      for (let k = 0; k < 5; k++){ ctx.rotate(Math.PI * 2 / 5); ctx.beginPath(); ctx.ellipse(0, -s * .9, s * .5, s * .8, 0, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = 'rgba(255,214,102,.85)'; ctx.beginPath(); ctx.arc(0, 0, s * .4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  } else if (p === 'zigzag'){
+    ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+    for (let y = 40; y < H + 40; y += 64){
+      ctx.beginPath();
+      for (let x = -20, k = 0; x < W + 40; x += 36, k++) ctx.lineTo(x, y + (k % 2 ? -16 : 16));
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 }
 
@@ -221,10 +273,13 @@ function draw(){
   // 屆數：標題右上角
   if (S.edition){
     const tEnd = W/2 + ctx.measureText(S.title).width / 2;
-    ctx.font = font(40, 900); ctx.textAlign = 'left';
-    const ex = Math.min(tEnd + 14, W - 24 - ctx.measureText(S.edition).width);
-    ctx.fillStyle = 'rgba(40,40,50,.75)'; ctx.fillText(S.edition, ex + 3, 76);
-    ctx.fillStyle = '#fff'; ctx.fillText(S.edition, ex, 73);
+    ctx.font = font(38, 900);
+    const tw = ctx.measureText(S.edition).width, tagW = tw + 36, tagH = 60;
+    const tx = Math.min(tEnd + 10, W - 18 - tagW), ty = 30;
+    ctx.fillStyle = T.tab; ctx.fillRect(tx, ty, tagW, tagH);
+    ctx.lineWidth = 5; ctx.strokeStyle = '#111'; ctx.strokeRect(tx, ty, tagW, tagH);
+    ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(S.edition, tx + tagW / 2, ty + tagH / 2 + 2);
   }
   ctx.textAlign = 'left';
 
@@ -266,7 +321,7 @@ function draw(){
   drawLines(bl, 68, 1345, 72, b.size, b.pitch - b.size, bw, S.bodyItalic, T.text, b.lines);
 
   // 署名列
-  const sig = `今日打氣來自 ${S.name} 同學`;
+  const sig = `今日打氣來自 ${S.name}${S.sid ? ' #' + S.sid : ''} 同學`;
   ctx.font = font(40, 900); ctx.fillStyle = T.text; ctx.textBaseline = 'middle';
   const sigEnd = 68 + [...sig].reduce((w, c) => w + ctx.measureText(c).width + 4, 0);
   drawLines([[sig]], 68, 1852, 0, 40, 4, 900, false, T.text, 1);
@@ -297,7 +352,7 @@ function save(){
   localStorage.setItem('gm_state', JSON.stringify(S));
   draw();
 }
-['title','edition','date','num','label','unit','quote','body','name','hue','light'].forEach(id => {
+['title','edition','date','num','label','unit','quote','body','name','sid','hue','light'].forEach(id => {
   const el = document.getElementById(id);
   el.value = S[id];
   el.addEventListener('input', () => { S[id] = el.value; save(); });
@@ -364,7 +419,7 @@ document.getElementById('dl').onclick = () => {
 draw();
 // 中文字型分段下載，要用實際文字去載，載完再重畫
 function loadFonts(){
-  const txt = [S.title, S.edition, S.date, S.label, S.unit, S.quote, S.body, S.name, '今日打氣來自同學0123456789'].join('');
+  const txt = [S.title, S.edition, S.date, S.label, S.unit, S.quote, S.body, S.name, '今日打氣來自同學#0123456789'].join('');
   return Promise.all([400, 700, 900].map(w => document.fonts.load(`${w} 40px 'Noto Sans TC'`, txt))).then(draw);
 }
 document.fonts.addEventListener('loadingdone', draw);
