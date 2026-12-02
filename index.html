@@ -125,7 +125,7 @@ const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 // ---------- 小工具 ----------
 function rng(seed){ return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
 function theme(){
-  const h = S.hue, l = +S.light;
+  const h = +S.hue, l = +S.light;
   return {
     g1: `hsl(${h},65%,${Math.min(l+10,92)}%)`,
     g2: `hsl(${(h+35)%360},70%,${l-8}%)`,
