@@ -81,6 +81,11 @@
         <button class="btn sub" id="bgClear" hidden>移除背景圖</button>
         <input type="file" id="bgFile" accept="image/*" hidden>
       </div>
+      <div id="panelBox" style="display:none;flex-direction:column;gap:12px">
+        <label>下方文字底板（自己上傳背景圖時用）</label>
+        <div class="chips" id="panels"></div>
+        <label id="alphaRow">底板透明度<input type="range" id="panelAlpha" min="15" max="85"></label>
+      </div>
     </div>
 
     <div class="group">
@@ -109,11 +114,11 @@ const DEFAULTS = {
   quote: '結營不等於結束，而是另一趟旅程的開始！一日島民，終身島民。',
   body: '在這裡輸入今天的打氣內文，最多七行。',
   name: 'ＯＯ', sid: '0000',
-  hue: 220, light: 70, pattern: 'wave',
+  hue: 220, light: 70, pattern: 'wave', panel: 'none', panelAlpha: 45,
   quoteBold: true, quoteItalic: false, bodyBold: false, bodyItalic: false,
 };
 let S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('gm_state') || '{}'));
-let bgImg = null, logoImg = null;
+let bgImg = null, logoImg = null, bgLum = null, bgLumFor = null;
 
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 
@@ -259,12 +264,33 @@ function draw(){
     const s = Math.max(W / bgImg.width, H / bgImg.height);
     const iw = bgImg.width * s, ih = bgImg.height * s;
     ctx.drawImage(bgImg, (W - iw) / 2, (H - ih) / 2, iw, ih);
+    // 量下方文字區的平均亮度（每張圖只算一次）
+    if (bgLumFor !== bgImg){
+      const d = ctx.getImageData(0, 1290, W, 610).data; let sum = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4 * 9){ sum += (0.2126 * d[i] + 0.7152 * d[i+1] + 0.0722 * d[i+2]) / 255; n++; }
+      bgLum = sum / n; bgLumFor = bgImg;
+    }
   } else {
     const g = ctx.createLinearGradient(0, 0, W, H);
     g.addColorStop(0, T.g1); g.addColorStop(1, T.g2);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
   drawPattern();
+
+  // 下方文字顏色：有底板跟底板走；上傳背景圖沒底板就看圖的明暗；其他照顏色 bar
+  let textColor = T.text;
+  if (bgImg){
+    if (S.panel !== 'none'){
+      const a = S.panelAlpha / 100;
+      ctx.fillStyle = S.panel === 'black' ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a})`;
+      ctx.beginPath(); ctx.roundRect(36, 1296, W - 72, 598, 24); ctx.fill();
+      textColor = S.panel === 'black' ? '#ffffff' : '#1d1d24';
+    } else {
+      textColor = bgLum > 0.55 ? '#1d1d24' : '#ffffff';
+    }
+  }
+  document.getElementById('panelBox').style.display = bgImg ? 'flex' : 'none';
+  document.getElementById('alphaRow').style.display = S.panel === 'none' ? 'none' : '';
 
   // 標題
   ctx.font = font(88, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -318,14 +344,14 @@ function draw(){
   const b = LIMIT.body;
   const bw = S.bodyBold ? 700 : 400;
   const bl = layout(S.body, b.size, b.pitch - b.size, b.width, bw);
-  drawLines(bl, 68, 1345, 72, b.size, b.pitch - b.size, bw, S.bodyItalic, T.text, b.lines);
+  drawLines(bl, 68, 1345, 72, b.size, b.pitch - b.size, bw, S.bodyItalic, textColor, b.lines);
 
   // 署名列
   const sig = `今日打氣來自 ${S.name}${S.sid ? ' #' + S.sid : ''} 同學`;
-  ctx.font = font(40, 900); ctx.fillStyle = T.text; ctx.textBaseline = 'middle';
+  ctx.font = font(40, 900); ctx.fillStyle = textColor; ctx.textBaseline = 'middle';
   const sigEnd = 68 + [...sig].reduce((w, c) => w + ctx.measureText(c).width + 4, 0);
-  drawLines([[sig]], 68, 1852, 0, 40, 4, 900, false, T.text, 1);
-  ctx.strokeStyle = T.text; ctx.lineWidth = 3; ctx.setLineDash([12, 8]);
+  drawLines([[sig]], 68, 1852, 0, 40, 4, 900, false, textColor, 1);
+  ctx.strokeStyle = textColor; ctx.lineWidth = 3; ctx.setLineDash([12, 8]);
   ctx.beginPath(); ctx.moveTo(sigEnd + 16, 1838); ctx.lineTo(logoImg ? 870 : 1010, 1838); ctx.stroke();
   ctx.setLineDash([]);
 
@@ -352,7 +378,7 @@ function save(){
   localStorage.setItem('gm_state', JSON.stringify(S));
   draw();
 }
-['title','edition','date','num','label','unit','quote','body','name','sid','hue','light'].forEach(id => {
+['title','edition','date','num','label','unit','quote','body','name','sid','hue','light','panelAlpha'].forEach(id => {
   const el = document.getElementById(id);
   el.value = S[id];
   el.addEventListener('input', () => { S[id] = el.value; save(); });
@@ -364,6 +390,14 @@ PATTERNS.forEach(([k, name]) => {
   b.className = 'chip' + (S.pattern === k ? ' on' : ''); b.textContent = name;
   b.onclick = () => { S.pattern = k; [...pat.children].forEach(c => c.classList.remove('on')); b.classList.add('on'); save(); };
   pat.appendChild(b);
+});
+
+const pan = document.getElementById('panels');
+[['none','不加'],['black','黑色半透明'],['white','白色半透明']].forEach(([k, name]) => {
+  const b = document.createElement('button');
+  b.className = 'chip' + (S.panel === k ? ' on' : ''); b.textContent = name;
+  b.onclick = () => { S.panel = k; [...pan.children].forEach(c => c.classList.remove('on')); b.classList.add('on'); save(); };
+  pan.appendChild(b);
 });
 
 document.querySelectorAll('.styles').forEach(box => {
@@ -406,7 +440,9 @@ function bindUpload(btn, file, clear, storeKey, setter){
 bindUpload('bgBtn', 'bgFile', 'bgClear', 'gm_bg', im => bgImg = im);
 bindUpload('logoBtn', 'logoFile', 'logoClear', 'gm_logo', im => logoImg = im);
 
-document.getElementById('dl').onclick = () => {
+const dl = document.getElementById('dl');
+dl.onclick = () => {
+  if (dl.disabled) return;
   cv.toBlob(b => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(b);
@@ -419,8 +455,14 @@ document.getElementById('dl').onclick = () => {
 draw();
 // 中文字型分段下載，要用實際文字去載，載完再重畫
 function loadFonts(){
+  dl.disabled = true; dl.textContent = '字型載入中…'; dl.style.opacity = .5;
+  const ready = ok => { dl.disabled = false; dl.style.opacity = 1;
+    dl.textContent = ok ? '下載圖片（1080×1920）' : '下載圖片（字型沒載入，字可能和預覽不同）'; };
+  const timer = setTimeout(() => ready(false), 15000);
   const txt = [S.title, S.edition, S.date, S.label, S.unit, S.quote, S.body, S.name, '今日打氣來自同學#0123456789'].join('');
-  return Promise.all([400, 700, 900].map(w => document.fonts.load(`${w} 40px 'Noto Sans TC'`, txt))).then(draw);
+  return Promise.all([400, 700, 900].map(w => document.fonts.load(`${w} 40px 'Noto Sans TC'`, txt)))
+    .then(() => { draw(); clearTimeout(timer); ready(true); })
+    .catch(() => { clearTimeout(timer); ready(false); });
 }
 document.fonts.addEventListener('loadingdone', draw);
 loadFonts();
