@@ -30,7 +30,7 @@
   .count{font-size:var(--fs-s);color:var(--muted);align-self:flex-end}
   .count.over{color:#c62828;font-weight:700}
   input[type=range]{width:100%}
-  #hue{appearance:none;height:14px;border-radius:7px;background:linear-gradient(90deg,hsl(0,70%,65%),hsl(60,70%,65%),hsl(120,70%,65%),hsl(180,70%,65%),hsl(240,70%,65%),hsl(300,70%,65%),hsl(360,70%,65%))}
+  .hue{appearance:none;height:14px;border-radius:7px;background:linear-gradient(90deg,hsl(0,70%,65%),hsl(60,70%,65%),hsl(120,70%,65%),hsl(180,70%,65%),hsl(240,70%,65%),hsl(300,70%,65%),hsl(360,70%,65%))}
   .chips{display:flex;flex-wrap:wrap;gap:8px}
   .chip{font:inherit;font-size:var(--fs-s);border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}
   .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -38,6 +38,15 @@
   .btn.sub{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:400;font-size:var(--fs-s);padding:8px 12px}
   .upload{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .styles{display:flex;gap:8px;align-items:center;font-size:var(--fs-s);color:var(--muted)}
+  .tabs{display:flex;gap:4px;background:#e9e9ee;padding:4px;border-radius:var(--r);position:sticky;top:0;z-index:2}
+  .tab{flex:1;font:inherit;font-size:var(--fs-m);border:none;background:transparent;color:var(--muted);padding:10px;border-radius:8px;cursor:pointer}
+  .tab.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .tabpage{display:flex;flex-direction:column;gap:14px}
+  .tabpage[hidden]{display:none}
+  .between{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .hint{margin:0;font-size:var(--fs-s);color:var(--muted)}
+  .dlbar{position:sticky;bottom:0;padding:12px 0;background:linear-gradient(transparent,var(--bg) 30%)}
+  .dlbar .btn{width:100%}
   @media (max-width:760px){.wrap{grid-template-columns:1fr}.preview{position:static}}
 </style>
 </head>
@@ -46,58 +55,88 @@
   <div class="preview"><canvas id="cv" width="1080" height="1920"></canvas></div>
   <div class="panel">
     <h1>早安圖產生器</h1>
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-tab="t-text">文字</button>
+      <button class="tab" data-tab="t-bg">背景</button>
+      <button class="tab" data-tab="t-logo">圖示</button>
+    </div>
 
-    <div class="group">
-      <h2>文字</h2>
-      <div class="row">
-        <label>標題<input type="text" id="title" maxlength="12"></label>
-        <label>屆數標籤（標題左上角）<input type="text" id="edition" maxlength="6"></label>
+    <div class="tabpage" id="t-text">
+      <div class="group">
+        <h2>標題</h2>
+        <div class="row">
+          <label>標題<input type="text" id="title" maxlength="12"></label>
+          <label>屆數標籤（左上角）<input type="text" id="edition" maxlength="6"></label>
+        </div>
       </div>
-      <div class="row">
-        <label>日期<input type="text" id="date" maxlength="6"></label>
-        <label>數字<input type="number" id="num" min="0" max="999"></label>
+      <div class="group">
+        <h2>日期與數字</h2>
+        <div class="row">
+          <label>日期<input type="text" id="date" maxlength="6"></label>
+          <label>數字<input type="number" id="num" min="0" max="999"></label>
+        </div>
+        <div class="row">
+          <label>數字上方的字<input type="text" id="label" maxlength="3"></label>
+          <label>數字後面的字<input type="text" id="unit" maxlength="1"></label>
+        </div>
       </div>
-      <div class="row">
-        <label>數字上方的字<input type="text" id="label" maxlength="3"></label>
-        <label>數字後面的字<input type="text" id="unit" maxlength="1"></label>
+      <div class="group">
+        <h2>方格紙金句</h2>
+        <textarea id="quote" aria-label="方格紙金句"></textarea>
+        <div class="between"><div class="styles" data-for="quote"></div><span class="count" id="quoteCount"></span></div>
       </div>
-      <label>方格紙裡的金句<textarea id="quote"></textarea><span class="count" id="quoteCount"></span></label>
-      <div class="styles" data-for="quote">金句字型：</div>
-      <label>下方打氣內文<textarea id="body" rows="5"></textarea><span class="count" id="bodyCount"></span></label>
-      <div class="styles" data-for="body">內文字型：</div>
-      <div class="row">
-        <label>今日打氣來自（名字）<input type="text" id="name" maxlength="8"></label>
-        <label>學號四碼<input type="text" id="sid" maxlength="4" inputmode="numeric"></label>
+      <div class="group">
+        <h2>下方打氣內文</h2>
+        <textarea id="body" rows="5" aria-label="下方打氣內文"></textarea>
+        <div class="between"><div class="styles" data-for="body"></div><span class="count" id="bodyCount"></span></div>
+        <div class="row">
+          <label>同學名字<input type="text" id="name" maxlength="8"></label>
+          <label>學號四碼<input type="text" id="sid" maxlength="4" inputmode="numeric"></label>
+        </div>
       </div>
     </div>
 
-    <div class="group">
-      <h2>背景</h2>
-      <label>顏色<input type="range" id="hue" min="0" max="360"></label>
-      <label>深淺<input type="range" id="light" min="35" max="85"></label>
-      <div class="chips" id="patterns"></div>
-      <div class="upload">
-        <button class="btn sub" id="bgBtn">上傳背景圖</button>
-        <button class="btn sub" id="bgClear" hidden>移除背景圖</button>
-        <input type="file" id="bgFile" accept="image/*" hidden>
+    <div class="tabpage" id="t-bg" hidden>
+      <div class="group">
+        <h2>漸層顏色</h2>
+        <div class="chips" id="gradModes"></div>
+        <label id="hue1Label">顏色<input type="range" class="hue" id="hue" min="0" max="360"></label>
+        <label id="hue2Row">第二個顏色<input type="range" class="hue" id="hue2" min="0" max="360"></label>
+        <label>深淺<input type="range" id="light" min="35" max="85"></label>
       </div>
-      <div id="panelBox" style="display:flex;flex-direction:column;gap:12px">
-        <label>整張背景刷黑或刷白</label>
+      <div class="group">
+        <h2>花紋</h2>
+        <div class="chips" id="patterns"></div>
+      </div>
+      <div class="group">
+        <h2>整張刷黑／刷白</h2>
         <div class="chips" id="panels"></div>
         <label id="alphaRow">刷色深淺<input type="range" id="panelAlpha" min="15" max="85"></label>
       </div>
-    </div>
-
-    <div class="group">
-      <h2>右下角圖示</h2>
-      <div class="upload">
-        <button class="btn sub" id="logoBtn">上傳圖示</button>
-        <button class="btn sub" id="logoClear" hidden>移除圖示</button>
-        <input type="file" id="logoFile" accept="image/*" hidden>
+      <div class="group">
+        <h2>自己的背景圖</h2>
+        <div class="upload">
+          <button class="btn sub" id="bgBtn">上傳背景圖</button>
+          <button class="btn sub" id="bgClear" hidden>移除背景圖</button>
+          <input type="file" id="bgFile" accept="image/*" hidden>
+        </div>
+        <p class="hint">上傳後會蓋掉漸層顏色；花紋和刷黑刷白照樣能用。</p>
       </div>
     </div>
 
-    <button class="btn" id="dl">下載圖片（1080×1920）</button>
+    <div class="tabpage" id="t-logo" hidden>
+      <div class="group">
+        <h2>右下角圖示</h2>
+        <div class="upload">
+          <button class="btn sub" id="logoBtn">上傳圖示</button>
+          <button class="btn sub" id="logoClear" hidden>移除圖示</button>
+          <input type="file" id="logoFile" accept="image/*" hidden>
+        </div>
+        <p class="hint">建議用去背的 PNG。</p>
+      </div>
+    </div>
+
+    <div class="dlbar"><button class="btn" id="dl">下載圖片（1080×1920）</button></div>
   </div>
 </div>
 
@@ -114,7 +153,7 @@ const DEFAULTS = {
   quote: '結營不等於結束，而是另一趟旅程的開始！一日島民，終身島民。',
   body: '在這裡輸入今天的打氣內文，最多七行。',
   name: 'ＯＯ', sid: '0000',
-  hue: 220, light: 70, pattern: 'wave', panel: 'none', panelAlpha: 45,
+  hue: 220, hue2: 75, gradMode: 'single', light: 70, pattern: 'wave', panel: 'none', panelAlpha: 45,
   quoteBold: true, quoteItalic: false, bodyBold: false, bodyItalic: false,
 };
 let S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('gm_state') || '{}'));
@@ -128,7 +167,7 @@ function theme(){
   const h = +S.hue, l = +S.light;
   return {
     g1: `hsl(${h},65%,${Math.min(l+10,92)}%)`,
-    g2: `hsl(${(h+35)%360},70%,${l-8}%)`,
+    g2: S.gradMode === 'duo' ? `hsl(${+S.hue2},70%,${l-8}%)` : `hsl(${(h+35)%360},70%,${l-8}%)`,
     tab: `hsl(${h},45%,85%)`,
     shadow: `hsl(${h},35%,72%)`,
     text: l >= 70 ? '#1d1d24' : '#ffffff',
@@ -375,7 +414,7 @@ function save(){
   localStorage.setItem('gm_state', JSON.stringify(S));
   draw();
 }
-['title','edition','date','num','label','unit','quote','body','name','sid','hue','light','panelAlpha'].forEach(id => {
+['title','edition','date','num','label','unit','quote','body','name','sid','hue','hue2','light','panelAlpha'].forEach(id => {
   const el = document.getElementById(id);
   el.value = S[id];
   el.addEventListener('input', () => { S[id] = el.value; save(); });
@@ -388,6 +427,25 @@ PATTERNS.forEach(([k, name]) => {
   b.onclick = () => { S.pattern = k; [...pat.children].forEach(c => c.classList.remove('on')); b.classList.add('on'); save(); };
   pat.appendChild(b);
 });
+
+// 分頁
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  document.querySelectorAll('.tabpage').forEach(pg => pg.hidden = pg.id !== t.dataset.tab);
+});
+// 單色／雙色
+function syncGrad(){
+  document.getElementById('hue2Row').style.display = S.gradMode === 'duo' ? '' : 'none';
+  document.getElementById('hue1Label').firstChild.textContent = S.gradMode === 'duo' ? '第一個顏色' : '顏色';
+}
+const gm = document.getElementById('gradModes');
+[['single','單色漸層'],['duo','雙色漸層']].forEach(([k, name]) => {
+  const b = document.createElement('button');
+  b.className = 'chip' + (S.gradMode === k ? ' on' : ''); b.textContent = name;
+  b.onclick = () => { S.gradMode = k; [...gm.children].forEach(c => c.classList.remove('on')); b.classList.add('on'); syncGrad(); save(); };
+  gm.appendChild(b);
+});
+syncGrad();
 
 const pan = document.getElementById('panels');
 [['none','不刷'],['black','刷黑'],['white','刷白']].forEach(([k, name]) => {
