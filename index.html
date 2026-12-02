@@ -81,10 +81,10 @@
         <button class="btn sub" id="bgClear" hidden>移除背景圖</button>
         <input type="file" id="bgFile" accept="image/*" hidden>
       </div>
-      <div id="panelBox" style="display:none;flex-direction:column;gap:12px">
-        <label>下方文字底板（自己上傳背景圖時用）</label>
+      <div id="panelBox" style="display:flex;flex-direction:column;gap:12px">
+        <label>整張背景刷黑或刷白</label>
         <div class="chips" id="panels"></div>
-        <label id="alphaRow">底板透明度<input type="range" id="panelAlpha" min="15" max="85"></label>
+        <label id="alphaRow">刷色深淺<input type="range" id="panelAlpha" min="15" max="85"></label>
       </div>
     </div>
 
@@ -275,21 +275,18 @@ function draw(){
     g.addColorStop(0, T.g1); g.addColorStop(1, T.g2);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
-  drawPattern();
-
-  // 下方文字顏色：有底板跟底板走；上傳背景圖沒底板就看圖的明暗；其他照顏色 bar
+  // 下方文字顏色：有刷色跟刷色走；上傳背景圖沒底板就看圖的明暗；其他照顏色 bar
   let textColor = T.text;
-  if (bgImg){
-    if (S.panel !== 'none'){
-      const a = S.panelAlpha / 100;
-      ctx.fillStyle = S.panel === 'black' ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a})`;
-      ctx.beginPath(); ctx.roundRect(36, 1296, W - 72, 598, 24); ctx.fill();
-      textColor = S.panel === 'black' ? '#ffffff' : '#1d1d24';
-    } else {
-      textColor = bgLum > 0.55 ? '#1d1d24' : '#ffffff';
-    }
+  if (S.panel !== 'none'){
+    const a = S.panelAlpha / 100;
+    ctx.fillStyle = S.panel === 'black' ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a})`;
+    ctx.fillRect(0, 0, W, H);
+    textColor = S.panel === 'black' ? '#ffffff' : '#1d1d24';
+  } else if (bgImg){
+    textColor = bgLum > 0.55 ? '#1d1d24' : '#ffffff';
   }
-  document.getElementById('panelBox').style.display = bgImg ? 'flex' : 'none';
+  drawPattern();
+  
   document.getElementById('alphaRow').style.display = S.panel === 'none' ? 'none' : '';
 
   // 標題
@@ -393,7 +390,7 @@ PATTERNS.forEach(([k, name]) => {
 });
 
 const pan = document.getElementById('panels');
-[['none','不加'],['black','黑色半透明'],['white','白色半透明']].forEach(([k, name]) => {
+[['none','不刷'],['black','刷黑'],['white','刷白']].forEach(([k, name]) => {
   const b = document.createElement('button');
   b.className = 'chip' + (S.panel === k ? ' on' : ''); b.textContent = name;
   b.onclick = () => { S.panel = k; [...pan.children].forEach(c => c.classList.remove('on')); b.classList.add('on'); save(); };
